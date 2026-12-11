@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useAuth } from "@/components/auth/auth-provider";
 
 export type BannerSlide = {
   image: string;
   mobileImage?: string;
+  video?: string;
   alt: string;
   href?: string;
 };
@@ -28,12 +30,37 @@ function useReducedMotion() {
   );
 }
 
+/** Muted looping video that only plays while its slide is on screen */
+function SlideVideo({ src, playing }: { src: string; playing: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (playing) v.play().catch(() => {});
+    else v.pause();
+  }, [playing]);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      aria-hidden="true"
+      tabIndex={-1}
+      className="absolute inset-0 hidden h-full w-full object-cover md:block"
+    />
+  );
+}
+
 export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
   const [index, setIndex] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const reducedMotion = useReducedMotion();
+  const { user } = useAuth();
 
   const count = slides.length;
   const multiple = count > 1;
@@ -68,8 +95,7 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
       onTouchStart={(e) => (touchStartX.current = e.touches[0].clientX)}
       onTouchEnd={onTouchEnd}
     >
-      {/* Slides are stacked; the active one fades in while slowly zooming out */}
-      <div className="relative aspect-[4/3] w-full md:aspect-[16/5]" aria-live={running ? "off" : "polite"}>
+      <div className="relative aspect-[4/3] w-full md:aspect-[16/6]" aria-live={running ? "off" : "polite"}>
         {slides.map((slide, i) => {
           const active = i === index;
           const picture = (
@@ -81,6 +107,7 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
                   fill
                   priority={i === 0}
                   sizes="100vw"
+                  quality={90}
                   className="object-cover md:hidden"
                 />
               )}
@@ -90,14 +117,18 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
                 fill
                 priority={i === 0}
                 sizes="100vw"
+                quality={90}
                 className={`object-cover ${slide.mobileImage ? "hidden md:block" : ""}`}
               />
+              {slide.video && !reducedMotion && (
+                <SlideVideo src={slide.video} playing={active && !userPaused} />
+              )}
             </>
           );
 
           return (
             <div
-              key={slide.image}
+              key={`${slide.image}-${i}`}
               role="group"
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${count}`}
@@ -107,11 +138,7 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
                 active ? "z-10 opacity-100" : "z-0 opacity-0"
               }`}
             >
-              <div
-                className={`absolute inset-0 transition-transform ease-out motion-reduce:scale-100 motion-reduce:transition-none ${
-                  active ? "scale-100 duration-[6000ms]" : "scale-110 duration-0"
-                }`}
-              >
+              <div className="absolute inset-0">
                 {slide.href ? (
                   <Link href={slide.href} className="absolute inset-0 block" tabIndex={active ? 0 : -1}>
                     {picture}
@@ -147,7 +174,7 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
           <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/25 px-3 py-2 backdrop-blur-sm md:bottom-5">
             {slides.map((slide, i) => (
               <button
-                key={slide.image}
+                key={`${slide.image}-${i}`}
                 type="button"
                 onClick={() => go(i)}
                 aria-label={`Show slide ${i + 1}: ${slide.alt}`}
@@ -187,6 +214,16 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
             )}
           </div>
         </>
+      )}
+
+      {/* Only admins see this */}
+      {user?.is_admin && (
+        <Link
+          href="/admin/banners"
+          className="absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-2 text-xs font-medium text-white shadow-lg ring-1 ring-white/30 hover:bg-navy-dark"
+        >
+          ✎ Edit banners
+        </Link>
       )}
     </section>
   );

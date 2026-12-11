@@ -74,3 +74,18 @@ class Product(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+    
+    
+class Banner(Base):
+    __tablename__ = "banners"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    image_key: Mapped[str] = mapped_column(Text, nullable=False)
+    mobile_image_key: Mapped[str | None] = mapped_column(Text)
+    video_key: Mapped[str | None] = mapped_column(Text)
+    alt: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    link_url: Mapped[str | None] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    

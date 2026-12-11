@@ -130,4 +130,35 @@ async def list_objects(folder: str, limit: int, cursor: str | None):
     try:
         return await asyncio.to_thread(_s3.list_objects_v2, **params)
     except ClientError as e:
-        raise _storage_error(e)
+            raise _storage_error(e)
+
+
+# ── video (homepage banners) ─────────────────────────────
+MAX_VIDEO_BYTES = 10 * 1024 * 1024  # 10 MB
+VIDEO_ALLOWED = {"video/mp4": "mp4", "video/webm": "webm"}
+_NOT_VIDEO_BRANDS = (b"heic", b"heix", b"mif1", b"avif", b"qt  ")
+
+
+def _sniff_video(data: bytes) -> str | None:
+    if data[4:8] == b"ftyp" and data[8:12] not in _NOT_VIDEO_BRANDS:
+        return "video/mp4"
+    if data.startswith(b"\x1a\x45\xdf\xa3"):
+        return "video/webm"
+    return None
+
+
+async def read_and_validate_video(file: UploadFile) -> tuple[bytes, str]:
+    data = await file.read(MAX_VIDEO_BYTES + 1)
+    if not data:
+        raise HTTPException(400, "Empty file")
+    if len(data) > MAX_VIDEO_BYTES:
+        raise HTTPException(413, f"Video too large (max {MAX_VIDEO_BYTES // 1024 // 1024} MB)")
+    ctype = _sniff_video(data)
+    if ctype not in VIDEO_ALLOWED:
+        raise HTTPException(415, "Only MP4 or WebM videos are allowed")
+    return data, ctype
+
+
+def make_video_key(folder: str, ctype: str) -> str:
+    return f"{PREFIX}{folder}/{uuid.uuid4().hex}.{VIDEO_ALLOWED[ctype]}"
+    

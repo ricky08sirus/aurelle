@@ -3,14 +3,15 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
-from app.routers import admin_products, auth, images, products
+from app.routers import admin_products, auth, banners, images, products
 
 app = FastAPI(title="Aurelle API")
 app.include_router(auth.router)
 app.include_router(images.router)
 app.include_router(products.router)
 app.include_router(admin_products.router)
-
+app.include_router(banners.public_router)
+app.include_router(banners.admin_router)
 
 @app.get("/")
 async def root():

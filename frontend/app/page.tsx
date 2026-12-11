@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { HeroCarousel } from "@/components/sections/hero-carousel";
 import { ProductGrid } from "@/components/sections/product-grid";
-import { banners } from "@/lib/banners";
+import { getBanners } from "@/lib/banners";
 import { getPublishedProducts } from "@/lib/catalog";
 
 export const metadata: Metadata = {
@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const products = await getPublishedProducts();
+  const banners = await getBanners();
 
   return (
     <main>

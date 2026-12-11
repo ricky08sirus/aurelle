@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 
-const nav = [{ label: "Products", href: "/admin/products" }];
-
+const nav = [
+  { label: "Products", href: "/admin/products" },
+  { label: "Banners", href: "/admin/banners" },
+];
 /** Shows admin pages only to logged-in admins. The backend checks this too. */
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
